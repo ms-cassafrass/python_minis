@@ -14,6 +14,7 @@ from .detector import (
     add_event,
     delete_nearest_event,
     detect_events,
+    detect_smoothed_trace,
     nearest_event_index,
     update_baseline,
 )
@@ -132,6 +133,12 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         self.rt_interval.currentTextChanged.connect(self._sync_settings)
         form.addRow("Rise Time Interval", self.rt_interval)
 
+        self.rt_bin_size = QtWidgets.QComboBox()
+        self.rt_bin_size.addItems(["0.25", "0.5"])
+        self.rt_bin_size.setCurrentText(f"{self.state.settings.rise_time_bin_size_ms:.2f}".rstrip("0").rstrip("."))
+        self.rt_bin_size.currentTextChanged.connect(self._sync_settings)
+        form.addRow("RT Bin Size (ms)", self.rt_bin_size)
+
         self.down_going = QtWidgets.QCheckBox("Down-going events")
         self.down_going.toggled.connect(self._sync_settings)
         form.addRow(self.down_going)
@@ -153,6 +160,22 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         self.filter_bandwidth.setValue(self.state.filter_settings.bandwidth_hz)
         self.filter_bandwidth.valueChanged.connect(self._sync_settings)
         form.addRow("Stop Band Width (Hz)", self.filter_bandwidth)
+
+        self.start_pulse = QtWidgets.QLineEdit(self.state.exclusion_settings.start_pulse_ms)
+        self.start_pulse.editingFinished.connect(self._sync_settings)
+        form.addRow("Start Pulse (ms)", self.start_pulse)
+
+        self.end_pulse = QtWidgets.QLineEdit(self.state.exclusion_settings.end_pulse_ms)
+        self.end_pulse.editingFinished.connect(self._sync_settings)
+        form.addRow("End Pulse (ms)", self.end_pulse)
+
+        self.start_glitch = QtWidgets.QLineEdit(self.state.exclusion_settings.start_glitch_ms)
+        self.start_glitch.editingFinished.connect(self._sync_settings)
+        form.addRow("Start Glitch (ms)", self.start_glitch)
+
+        self.end_glitch = QtWidgets.QLineEdit(self.state.exclusion_settings.end_glitch_ms)
+        self.end_glitch.editingFinished.connect(self._sync_settings)
+        form.addRow("End Glitch (ms)", self.end_glitch)
 
         plots_splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         layout.addWidget(plots_splitter, stretch=1)
@@ -205,7 +228,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         layout.addWidget(self.status)
 
         self.help_label = QtWidgets.QLabel(
-            "Left-click adds an event. Left-click near a baseline marker arms baseline editing. "
+            "Left-click adds an event using the smoothed working trace. Left-click near a baseline marker arms baseline editing. "
             "Right-click deletes the nearest event. Select a table row to center the plot."
         )
         self.help_label.setWordWrap(True)
@@ -226,8 +249,14 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         settings.peak_integration_period_ms = self.integration_period.value()
         settings.smooth_window_ms = self.smooth_window.value()
         settings.rt_interval_label = self.rt_interval.currentText()
+        settings.rise_time_bin_size_ms = float(self.rt_bin_size.currentText())
         settings.down_going = self.down_going.isChecked()
         settings.voltage_clamp = self.voltage_clamp.isChecked()
+        exclusion_settings = self.state.exclusion_settings
+        exclusion_settings.start_pulse_ms = self.start_pulse.text().strip()
+        exclusion_settings.end_pulse_ms = self.end_pulse.text().strip()
+        exclusion_settings.start_glitch_ms = self.start_glitch.text().strip()
+        exclusion_settings.end_glitch_ms = self.end_glitch.text().strip()
         filter_settings = self.state.filter_settings
         filter_settings.enabled = self.filter_enabled.isChecked()
         filter_settings.stopband_frequencies_hz = self.filter_frequencies.text().strip()
@@ -258,13 +287,20 @@ class MinisMainWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.warning(self, "No Recording", "Load an ABF file first.")
             return
         self._sync_settings()
-        self.state.filtered_trace = self._working_trace()
-        self.state.events = detect_events(self.state.recording, self.state.settings, trace_override=self.state.filtered_trace)
+        source_trace = self._source_trace()
+        self.state.filtered_trace = self._filtered_trace(source_trace)
+        self.state.events = detect_events(
+            self.state.recording,
+            self.state.settings,
+            self.state.exclusion_settings,
+            trace_override=self.state.filtered_trace,
+        )
         self.analysis_result = analyze_events(
             self.state.recording,
             self.state.events,
             self.state.settings,
-            trace_override=self.state.filtered_trace,
+            self.state.exclusion_settings,
+            trace_override=self._display_trace(),
         )
         self._baseline_edit_index = None
         self._refresh_plot()
@@ -289,7 +325,8 @@ class MinisMainWindow(QtWidgets.QMainWindow):
             self.state.recording,
             self.state.events,
             self.state.settings,
-            trace_override=self._working_trace(),
+            self.state.exclusion_settings,
+            trace_override=self._display_trace(),
         )
         self._refresh_analysis()
         if self.analysis_result is None:
@@ -307,7 +344,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         if not selected:
             return
         self._sync_settings()
-        rows = run_batch_detection(selected, self.state.settings, self.state.filter_settings)
+        rows = run_batch_detection(selected, self.state.settings, self.state.exclusion_settings, self.state.filter_settings)
         save_path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self,
             "Save Batch Summary CSV",
@@ -379,6 +416,9 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         for key, value in payload["detection_settings"].items():
             if hasattr(self.state.settings, key):
                 setattr(self.state.settings, key, value)
+        for key, value in payload["exclusion_settings"].items():
+            if hasattr(self.state.exclusion_settings, key):
+                setattr(self.state.exclusion_settings, key, value)
         for key, value in payload["filter_settings"].items():
             if hasattr(self.state.filter_settings, key):
                 setattr(self.state.filter_settings, key, value)
@@ -408,7 +448,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
                     self.state.events,
                     self._baseline_edit_index,
                     peak_index,
-                    trace_override=self._working_trace(),
+                    trace_override=self._display_trace(),
                 )
                 self.status.setText("Updated event baseline.")
                 self._baseline_edit_index = None
@@ -421,7 +461,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
                     self.state.settings,
                     self.state.events,
                     peak_index,
-                    trace_override=self._working_trace(),
+                    trace_override=self._display_trace(),
                 )
                 self.status.setText(f"Added event near {plot_point.x():.2f} ms.")
 
@@ -431,7 +471,8 @@ class MinisMainWindow(QtWidgets.QMainWindow):
             self.state.recording,
             self.state.events,
             self.state.settings,
-            trace_override=self._working_trace(),
+            self.state.exclusion_settings,
+            trace_override=self._display_trace(),
         )
         self._refresh_analysis()
 
@@ -442,7 +483,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
             self.baseline_scatter.setData([], [])
             return
         recording = self.state.recording
-        signal = self._working_trace()
+        signal = self._display_trace()
         self.trace_curve.setData(recording.time_ms, signal)
 
         event_points = [{"pos": (event.peak_time_ms, event.peak_value)} for event in self.state.events]
@@ -497,6 +538,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
             ("Median Amplitude", f"{self.analysis_result.median_amplitude:.4f}"),
             ("Mean Rise Time (ms)", f"{self.analysis_result.mean_rise_time_ms:.4f}"),
             ("Median Rise Time (ms)", f"{self.analysis_result.median_rise_time_ms:.4f}"),
+            ("Average Tau (ms)", f"{self.analysis_result.average_tau_ms:.4f}"),
         ]
         self.analysis_stats.setRowCount(len(rows))
         for row_index, (label, value) in enumerate(rows):
@@ -511,12 +553,27 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         half_window_ms = min(100.0, max(20.0, 25.0 * self.state.settings.max_time_to_peak_ms))
         self.plot.setXRange(max(0.0, event.peak_time_ms - half_window_ms), event.peak_time_ms + half_window_ms, padding=0)
 
-    def _working_trace(self):
+    def _source_trace(self) -> np.ndarray:
         assert self.state.recording is not None
-        source_trace = self.state.recording.current if self.state.settings.voltage_clamp else self.state.recording.trace
+        return self.state.recording.current if self.state.settings.voltage_clamp else self.state.recording.trace
+
+    def _filtered_trace(self, source_trace: np.ndarray | None = None) -> np.ndarray:
+        assert self.state.recording is not None
+        if source_trace is None:
+            source_trace = self._source_trace()
         if self.state.filter_settings.enabled:
-            return filter_trace(self.state.recording, source_trace, self.state.filter_settings)
+            return filter_trace(
+                self.state.recording,
+                source_trace,
+                self.state.filter_settings,
+                self.state.exclusion_settings,
+            )
         return source_trace
+
+    def _display_trace(self) -> np.ndarray:
+        assert self.state.recording is not None
+        filtered = self._filtered_trace()
+        return detect_smoothed_trace(self.state.recording, self.state.settings, trace_override=filtered)
 
     def _baseline_pick_tolerance(self) -> int:
         if self.state.recording is None:
@@ -531,8 +588,13 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         self.integration_period.setValue(self.state.settings.peak_integration_period_ms)
         self.smooth_window.setValue(self.state.settings.smooth_window_ms)
         self.rt_interval.setCurrentText(self.state.settings.rt_interval_label)
+        self.rt_bin_size.setCurrentText(f"{self.state.settings.rise_time_bin_size_ms:.2f}".rstrip("0").rstrip("."))
         self.down_going.setChecked(self.state.settings.down_going)
         self.voltage_clamp.setChecked(self.state.settings.voltage_clamp)
+        self.start_pulse.setText(self.state.exclusion_settings.start_pulse_ms)
+        self.end_pulse.setText(self.state.exclusion_settings.end_pulse_ms)
+        self.start_glitch.setText(self.state.exclusion_settings.start_glitch_ms)
+        self.end_glitch.setText(self.state.exclusion_settings.end_glitch_ms)
         self.filter_enabled.setChecked(self.state.filter_settings.enabled)
         self.filter_frequencies.setText(self.state.filter_settings.stopband_frequencies_hz)
         self.filter_bandwidth.setValue(self.state.filter_settings.bandwidth_hz)

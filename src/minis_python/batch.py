@@ -5,9 +5,9 @@ from pathlib import Path
 
 from .abf_io import load_recording
 from .analysis import analyze_events
-from .detector import detect_events
+from .detector import detect_events, detect_smoothed_trace
 from .filtering import filter_trace
-from .models import DetectionSettings, FilterSettings
+from .models import DetectionSettings, ExclusionSettings, FilterSettings
 
 
 @dataclass(slots=True)
@@ -26,6 +26,7 @@ class BatchResult:
 def run_batch_detection(
     paths: list[str | Path],
     detection_settings: DetectionSettings,
+    exclusion_settings: ExclusionSettings,
     filter_settings: FilterSettings,
 ) -> list[BatchResult]:
     results: list[BatchResult] = []
@@ -33,12 +34,13 @@ def run_batch_detection(
         recording = load_recording(path)
         source_trace = recording.current if detection_settings.voltage_clamp else recording.trace
         working_trace = (
-            filter_trace(recording, source_trace, filter_settings)
+            filter_trace(recording, source_trace, filter_settings, exclusion_settings)
             if filter_settings.enabled
             else source_trace
         )
-        events = detect_events(recording, detection_settings, trace_override=working_trace)
-        analysis = analyze_events(recording, events, detection_settings, trace_override=working_trace)
+        events = detect_events(recording, detection_settings, exclusion_settings, trace_override=working_trace)
+        analysis_trace = detect_smoothed_trace(recording, detection_settings, trace_override=working_trace)
+        analysis = analyze_events(recording, events, detection_settings, exclusion_settings, trace_override=analysis_trace)
         results.append(
             BatchResult(
                 file_name=recording.path.name,

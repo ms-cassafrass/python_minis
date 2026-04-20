@@ -44,8 +44,20 @@ class DetectionSettings:
     amplitude_upper_bound: float = 10.0
     smooth_window_ms: float = 1.5
     rt_interval_label: str = "10-90%"
+    rise_time_bin_size_ms: float = 0.5
     down_going: bool = False
     voltage_clamp: bool = False
+
+
+@dataclass(slots=True)
+class ExclusionSettings:
+    start_pulse_ms: str = ""
+    end_pulse_ms: str = ""
+    start_glitch_ms: str = ""
+    end_glitch_ms: str = ""
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
 
 
 @dataclass(slots=True)
@@ -77,6 +89,7 @@ class Recording:
 class AppState:
     recording: Recording | None = None
     settings: DetectionSettings = field(default_factory=DetectionSettings)
+    exclusion_settings: ExclusionSettings = field(default_factory=ExclusionSettings)
     filter_settings: FilterSettings = field(default_factory=FilterSettings)
     events: list[Event] = field(default_factory=list)
     filtered_trace: np.ndarray | None = None

@@ -95,6 +95,7 @@ def export_matlab_style_event_log(path: str | Path, events: list[Event], rt_inte
 def save_settings_json(path: str | Path, state: AppState) -> None:
     payload = {
         "detection_settings": asdict(state.settings),
+        "exclusion_settings": asdict(state.exclusion_settings),
         "filter_settings": asdict(state.filter_settings),
     }
     with Path(path).open("w", encoding="utf-8") as handle:
@@ -106,6 +107,7 @@ def load_settings_json(path: str | Path) -> dict[str, dict[str, object]]:
         data = json.load(handle)
     return {
         "detection_settings": dict(data.get("detection_settings", {})),
+        "exclusion_settings": dict(data.get("exclusion_settings", {})),
         "filter_settings": dict(data.get("filter_settings", {})),
     }
 
