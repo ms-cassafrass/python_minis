@@ -51,7 +51,7 @@ def analyze_events(
             continue
         snippets.append(snippet)
         amplitudes.append(float(event.amplitude))
-        rise_times.append(float(event.rise_time_ms))
+        rise_times.append(float(event.rt_interval_ms))
 
     if not snippets:
         return None

@@ -58,26 +58,32 @@ def export_matlab_style_event_log(path: str | Path, events: list[Event], rt_inte
         writer = csv.writer(handle, delimiter="\t")
         writer.writerow(headers)
         for event in events:
+            peak_index = event.peak_index + 1
+            baseline_start_index = event.baseline_start_index + 1
+            baseline_end_index = event.baseline_end_index + 1
+            rt_low_index = event.rt_low_index + 1
+            rt_mid_index = event.rt_mid_index + 1
+            rt_high_index = event.rt_high_index + 1
             writer.writerow(
                 [
                     f"{event.peak_value:.14g}",
                     f"{event.peak_time_ms:.14g}",
-                    f"{event.peak_index:.14g}",
+                    f"{peak_index:.14g}",
                     f"{event.amplitude:.14g}",
                     f"{event.baseline_value:.14g}",
                     f"{event.baseline_start_time_ms:.14g}",
                     f"{event.baseline_end_time_ms:.14g}",
-                    f"{event.baseline_start_index:.14g}",
-                    f"{event.baseline_end_index:.14g}",
+                    f"{baseline_start_index:.14g}",
+                    f"{baseline_end_index:.14g}",
                     f"{event.element_rise_length_samples:.14g}",
                     f"{event.rise_time_ms:.14g}",
                     f"{event.rt_interval_ms:.14g}",
                     f"{event.rt_low_time_ms:.14g}",
                     f"{event.rt_mid_time_ms:.14g}",
                     f"{event.rt_high_time_ms:.14g}",
-                    f"{event.rt_low_index:.14g}",
-                    f"{event.rt_mid_index:.14g}",
-                    f"{event.rt_high_index:.14g}",
+                    f"{rt_low_index:.14g}",
+                    f"{rt_mid_index:.14g}",
+                    f"{rt_high_index:.14g}",
                     f"{event.rt_low_value:.14g}",
                     f"{event.rt_mid_value:.14g}",
                     f"{event.rt_high_value:.14g}",

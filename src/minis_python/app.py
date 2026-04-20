@@ -212,7 +212,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
         layout.addWidget(self.help_label)
 
         self.event_table = QtWidgets.QTableWidget(0, 5)
-        self.event_table.setHorizontalHeaderLabels(["#", "Peak ms", "Amplitude", "Baseline ms", "Rise ms"])
+        self.event_table.setHorizontalHeaderLabels(["#", "Peak ms", "Amplitude", "Baseline ms", "RT interval ms"])
         self.event_table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
         self.event_table.itemSelectionChanged.connect(self.center_on_selected_event)
         layout.addWidget(self.event_table, stretch=0)
@@ -408,6 +408,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
                     self.state.events,
                     self._baseline_edit_index,
                     peak_index,
+                    trace_override=self._working_trace(),
                 )
                 self.status.setText("Updated event baseline.")
                 self._baseline_edit_index = None
@@ -415,7 +416,13 @@ class MinisMainWindow(QtWidgets.QMainWindow):
                 self._baseline_edit_index = event_index
                 self.status.setText("Baseline edit armed. Left-click the new baseline location.")
             else:
-                self.state.events = add_event(self.state.recording, self.state.settings, self.state.events, peak_index)
+                self.state.events = add_event(
+                    self.state.recording,
+                    self.state.settings,
+                    self.state.events,
+                    peak_index,
+                    trace_override=self._working_trace(),
+                )
                 self.status.setText(f"Added event near {plot_point.x():.2f} ms.")
 
         self._refresh_plot()
@@ -451,7 +458,7 @@ class MinisMainWindow(QtWidgets.QMainWindow):
                 f"{event.peak_time_ms:.3f}",
                 f"{event.amplitude:.4f}",
                 f"{event.baseline_time_ms:.3f}",
-                f"{event.rise_time_ms:.3f}",
+                f"{event.rt_interval_ms:.3f}",
             ]
             for column, value in enumerate(values):
                 self.event_table.setItem(row, column, QtWidgets.QTableWidgetItem(value))

@@ -1,104 +1,120 @@
 # MATLAB to Python Conversion Checklist
 
-This checklist is for tracking functional parity between the MATLAB `minis` package and the native Python port.
+This checklist tracks functional parity between the MATLAB `minis` package and
+the native Python package in this repository.
 
-It is organized by:
-- user-facing workflows
-- MATLAB entry points
-- helper functions and subsystems
-- outputs and artifacts
-- parity criteria
+Last audited against the current Python code: 2026-04-10.
 
-This is intended as a migration control document, not a promise that every helper needs a one-to-one rewrite. Some MATLAB GUI-only helpers can disappear if the Python architecture replaces them cleanly.
+## Status Legend
 
-## 1. Primary MATLAB entry points
+- Implemented: present in Python and wired into the app or package.
+- Partial: present, but incomplete or not MATLAB-equivalent.
+- Not ported: no meaningful Python implementation yet.
+- Divergent: implemented in Python, but behavior differs from MATLAB in a way
+  that can affect scientific output.
 
-- `minis.m`
-  Main GUI application.
-  Status: not ported.
-  Python target: `app.py` plus supporting dialogs/widgets.
+## Current Python Scope
 
-- `minisHeadless.m`
-  Programmatic API that validates input, dispatches tasks, and returns status/output.
-  Status: not ported.
-  Python target: future headless service layer / CLI / API module.
+Python currently provides:
 
-- `detectMinisStandalone.m`
-  Main detection orchestration path for standalone use.
-  Status: partially ported conceptually.
-  Python target: `detector.py` plus service orchestration.
+- Implemented: native package scaffold under `src/minis_python`.
+- Implemented: PySide6 desktop app shell.
+- Partial: ABF file loading through `pyabf`, including sweep concatenation.
+- Partial: voltage/current trace selection using channel-name prefixes.
+- Partial: single-file GUI detection.
+- Partial: simple multi-file batch detection.
+- Partial: interactive add/delete/baseline event editing.
+- Partial: stop-band filtering controls and filtering.
+- Implemented: CSV event export.
+- Implemented: batch summary CSV export.
+- Implemented: JSON settings save/load.
+- Partial: MATLAB-style tab-delimited event-log export.
+- Partial: average waveform and rise-time summary views.
+- Implemented: event dataclass with named fields for MATLAB-style event values.
 
-- `preprocessMinis.m`
-  Preprocessing workflow.
-  Status: not ported.
+Python is not currently MATLAB-equivalent for detection, filtering, waveform
+analysis, excluded-time handling, batch/data workflows, optimization,
+simulation, or error-bound workflows.
 
-- `errorMinis.m`
-  Error-bound estimation workflow.
-  Status: not ported.
+## Primary MATLAB Entry Points
 
-- `manualFittingMinis.m`
-  Manual fitting workflow.
-  Status: not ported.
+| MATLAB entry point | Python target | Status | Notes |
+| --- | --- | --- | --- |
+| `minis.m` | `app.py` plus future dialogs/widgets | Partial | Basic GUI exists. Full MATLAB workflow screens are not ported. |
+| `minisHeadless.m` | future CLI/API/service layer | Not ported | No headless parity API exists. |
+| `detectMinisStandalone.m` | future orchestration layer plus `detector.py` | Partial | Python has direct detector utilities and batch wrapper, not the MATLAB orchestration flow. |
+| `detectMinis.m` | `detector.py` | Partial / Divergent | Python detector is a first-pass peak detector, not the MATLAB algorithm. |
+| `filterMinis.m` | `filtering.py` | Partial / Divergent | Python applies simpler Butterworth bandstop filtering. No MATLAB FFT/spectrum workflow parity. |
+| `loadABF.m` | `abf_io.py` | Partial / Divergent | Python loads via `pyabf`, but sweep concatenation and channel selection are not MATLAB-equivalent. |
+| `preprocessMinis.m` | future module | Not ported | No preprocessing workflow. |
+| `dataMinis.m` | future batch/data workflow | Not ported | Python has simple selected-file batch detection only. |
+| `compareMinis.m` and sweep comparison helpers | future comparison module | Not ported | No target-vs-noise comparison workflow. |
+| `simulateMinis.m` / `simulateDetectEvaluate.m` | future simulation module | Not ported | No simulation workflow. |
+| `optimiseMinis.m` and fitness helpers | future optimization module | Not ported | No optimization workflow. |
+| `errorMinis.m` and error-bound helpers | future error-bound module | Not ported | No error-bound workflow. |
+| `manualFittingMinis.m` | future fitting/editor module | Not ported | Basic event editing exists, but not manual fitting. |
 
-- `optimiseMinis.m`
-  Automated optimization / fitting workflow.
-  Status: not ported.
+## User-Facing Workflow Parity
 
-- `simulateDetectEvaluate.m`
-  Simulation, detection, and evaluation workflow.
-  Status: not ported.
+### A. Launch and App Shell
 
-- `dataMinis.m`
-  Multi-file / directory data workflow.
-  Status: not ported.
+Status: Partial.
 
-## 2. User-facing workflow parity
+Implemented:
 
-### A. Launch and app shell
+- Native desktop app starts through the `minis-python` console script.
+- Main window includes load, detect, analyze, batch, export, settings, and clear controls.
+- Detection/filter settings are editable in the main window.
 
-- Open main GUI
-- Initialize default parameters
-- Restore/load previous settings if applicable
-- Display MATLAB-style parameter groups
-- Open figures/windows correctly
+Missing or divergent:
 
-Python parity target:
-- native desktop app starts reliably
-- settings are visible, editable, and persistable
-- no MATLAB dependency for normal use
+- MATLAB-style grouped options dialogs are not ported.
+- MATLAB settings `.mat` compatibility is not implemented.
+- No full MATLAB task launcher for preprocessing, comparison, simulation, optimization, or error bounds.
 
-### B. File loading
+Parity checks still needed:
 
-- Load ABF file
-- Read sweep voltage/current
-- preserve metadata:
-  - filename
-  - sampling interval `dt`
-  - number of sweeps / episodes
-  - current vs voltage channels
+- App starts on supported platforms after fresh install.
+- Settings round-trip from UI to saved file and back.
+- Default values match MATLAB where intended.
 
-MATLAB functions:
-- `loadABF.m`
-- `abf2load.m`
-- `abfload.m`
+### B. File Loading
 
-Python status:
-- basic ABF loading implemented in `abf_io.py`
+Status: Partial / Divergent.
 
-Parity checks:
-- same sample interval
-- same sweep count
-- same trace polarity and units handling
-- same current/voltage selection behavior
+Implemented:
 
-### C. Excluded times
+- Loads ABF files with `pyabf`.
+- Stores path, sample interval, trace, current array, and sweep count.
 
-- Parse target/noise pulse windows
-- Parse target/noise glitch windows
-- Validate vectors and lengths
-- Convert excluded times into excluded indices or cropped data
+Known divergence:
 
-MATLAB functions:
+- Python now concatenates sweeps, but this still needs validation against MATLAB output on reference multi-sweep ABFs.
+- Python selects voltage/current channels using `V*` and `I*` channel-name prefixes with fallbacks; this still needs validation against MATLAB channel-selection behavior.
+- Python now reads current from an ADC data channel rather than `sweepC`, but voltage-clamp parity still depends on channel names in the ABF.
+
+Parity checks still needed:
+
+- Same sample interval as MATLAB.
+- Same total sample count for multi-sweep ABFs.
+- Same voltage/current channel selection.
+- Same units and polarity.
+
+### C. Excluded Times
+
+Status: Not ported.
+
+Missing:
+
+- Target/noise pulse windows.
+- Target/noise glitch windows.
+- `...` parsing and validation.
+- Excluded-index expansion around event search windows.
+- Crop-vs-mark-excluded behavior.
+- Filtering that avoids excluded pulse regions.
+
+MATLAB references:
+
 - `initPulseTarget.m`
 - `initPulseNoise.m`
 - `initGlitchTarget.m`
@@ -109,126 +125,145 @@ MATLAB functions:
 - `cropData.m`
 - `testExcludedTimes.m`
 
-Status:
-- not ported
+### D. Filtering and Spectrum Analysis
 
-Parity checks:
-- same interpretation of `...` and optional empty values
-- same sweep-relative exclusion behavior
-- same crop vs mark-excluded behavior
+Status: Partial / Divergent.
 
-### D. Filtering and spectrum analysis
+Implemented:
 
-- FFT / frequency spectrum
-- identify noise frequencies
-- user-provided stop bands
-- notch / stop-band filtering
-- respect excluded pulse regions during filtering
+- User can enable stop-band filtering.
+- User can enter comma-separated stop-band frequencies.
+- Python applies Butterworth bandstop filters with `scipy.signal.butter` and `filtfilt`.
 
-MATLAB functions:
-- `filterMinis.m`
-- `fftMinis` subfunction inside `filterMinis.m`
+Known divergence:
 
-Status:
-- not ported
+- MATLAB supports filtering states `on`, `off`, and `spectrum`; Python has enabled/disabled only.
+- MATLAB computes FFT spectrum output and identifies candidate noise frequencies; Python does not.
+- Python now uses `buttord` with MATLAB-like passband/stopband parameters and caps order by the configured filter order. Spectrum workflow and excluded-region filtering are still missing.
+- MATLAB filters sweep-by-sweep and respects excluded pulse regions; Python filters the full trace.
 
-Parity checks:
-- comparable spectrum output
-- comparable filtered trace
-- same stop-band semantics
+Parity checks still needed:
 
-### E. Event detection
+- Comparable filtered trace on reference ABFs.
+- Spectrum output parity if spectrum workflow is ported.
+- Same stop-band frequency semantics.
 
-Core behavior:
-- smooth trace
-- identify peaks
-- measure baseline
-- apply amplitude bounds
-- compute rise time
-- reject false candidates
-- maintain refractory / integration period
-- support down-going events
-- support voltage clamp mode
-- optionally run in parallel
+### E. Event Detection
 
-MATLAB functions:
-- `detectMinis.m`
-- `detectionAlgorithmSerial` in `detectMinis.m`
-- `detectionAlgorithmParallel` in `detectMinis.m`
-- `correctBL` in `detectMinis.m`
-- `calcRT.m`
-- `calcDecay` in `detectMinis.m`
-- `detectMinisStandalone.m`
-- `thrMinis.m`
+Status: Partial / Divergent.
 
-Python status:
-- first-pass native detector implemented
-- not MATLAB-equivalent yet
+Implemented:
 
-Parity checks:
-- event count on reference ABFs
-- peak times
-- amplitudes
-- baselines
-- rise times
-- refractory behavior
-- polarity handling
+- Selects voltage or current source.
+- Supports down-going event detection by inverting the working signal.
+- Smooths the working trace.
+- Uses `find_peaks` to collect candidate peaks.
+- Applies MATLAB-like strongest-future-peak and previous-accepted refractory checks.
+- Picks a baseline using a trough-oriented search window with previous-peak constraints.
+- Applies amplitude lower/upper bounds.
+- Applies rise-shape correction passes, including baseline correction and limited backward peak shifting.
+- Computes peak, baseline, amplitude, rise markers, selected RT interval, and decay.
 
-### F. Manual event editing
+Known divergence:
 
-- show summary plot
-- add event by click
-- delete event by click
-- edit baseline by click sequence
-- navigate intervals
-- zoom in/out
-- freeze y axis
-- show help
+- Python now uses a Gaussian-style smoother modeled after MATLAB `gsmooth`; numerical parity still needs validation.
+- MATLAB removes candidate peaks in expanded excluded windows; Python has no excluded-time support.
+- Python refractory, baseline, and rise-shape logic is now modeled more closely on MATLAB `detectionAlgorithmSerial`, but has not been numerically validated against MATLAB event logs.
+- Excluded-time handling is still missing, so detector parity will remain incomplete for recordings with pulse/glitch windows.
+- Python includes a limited secondary-overlap candidate path, but this still needs validation against MATLAB's alternate trough logic.
+- Python automatic detection now stores values from the smoothed working trace; manual edited events may still differ because the GUI displays the filtered unsmoothed trace.
+- MATLAB indices are 1-based; Python event indices are 0-based.
+- Python default `amplitude_lower_bound` now matches MATLAB's `0.02`.
 
-MATLAB functions:
-- `manualAdjust` in `detectMinis.m`
-- `bringHelp` in `detectMinis.m`
-- plot handling in `detectMinis.m`
+Parity checks still needed:
 
-Python status:
-- basic add/delete/baseline adjustment implemented
-- navigation/help parity not yet complete
+- Event count on reference ABFs.
+- Peak time/index parity.
+- Baseline start/end parity.
+- Amplitude parity.
+- Rise-time marker parity.
+- Decay parity.
+- Down-going and voltage-clamp examples.
+- Golden event-log regression tests.
 
-Parity checks:
-- same conceptual editing model
-- edits recompute amplitude and rise-time fields correctly
-- event list updates correctly after add/delete/edit
+### F. Manual Event Editing
 
-### G. Waveform and rise-time analyses
+Status: Partial / Divergent.
 
-- average waveform estimation
-- rise-time distribution of large events
-- tau estimates / waveform parameters
+Implemented:
 
-MATLAB functions:
+- Left-click can add an event.
+- Right-click deletes nearest event.
+- Left-click near a baseline marker arms baseline editing.
+- Event table and plot update after edits.
+
+Known divergence:
+
+- MATLAB supports keyboard navigation, zoom, y-axis lock, and help during manual editing.
+- MATLAB manual add searches between neighboring events and recalculates baseline/RT/decay using the displayed processed signal.
+- Python manual add and baseline update now accept the GUI working trace, so filtered-trace edits no longer fall back to raw data. Smoothing/display parity still needs validation.
+
+Parity checks still needed:
+
+- Add/delete/edit parity on known traces.
+- Correct recomputation of amplitude, RT interval, and decay after editing.
+- Filtered-trace editing consistency.
+
+### G. Waveform and Rise-Time Analysis
+
+Status: Partial / Divergent.
+
+Implemented:
+
+- Computes fixed snippets around event peaks.
+- Displays average waveform.
+- Displays rise-time histogram.
+- Reports event count, mean/median amplitude, and mean/median rise-time value.
+
+Known divergence:
+
+- MATLAB average waveform workflows select large events, handle excluded times, estimate waveform parameters, and estimate tau.
+- Python does not estimate tau.
+- Python analysis now summarizes `event.rt_interval_ms`, but MATLAB rise-time parity still needs validation.
+- Python average waveform snippet window is simpler than MATLAB's average-waveform logic.
+
+MATLAB references:
+
 - `averageWaveEffect.m`
 - `averageWaveform.m`
 - `averageWaveformTau.m`
 - `initWaveform.m`
 
-Status:
-- not ported
+Parity checks still needed:
 
-Parity checks:
-- average trace shape
-- average/median amplitude outputs
-- rise-time histogram outputs
-- tau estimates
+- Average trace shape.
+- Top-amplitude event selection.
+- Rise-time distribution bins.
+- Tau and waveform parameter outputs.
 
-### H. Event classification and statistics
+### H. Event Classification and Statistics
 
-- amplitude histograms
-- rise-time histograms
-- 2D classification
-- SD estimates
-- cliff detection / distribution stats
+Status: Not ported, except for basic summary stats.
 
-MATLAB functions:
+Implemented:
+
+- Basic event count.
+- Mean/median amplitude.
+- Mean/median rise-time summary.
+
+Missing:
+
+- Amplitude classification bins.
+- Rise-time classification bins matching MATLAB settings.
+- 2D histograms.
+- Total SD.
+- 15 ms adjusted SD.
+- 30 ms adjusted SD.
+- Pseudo-noise SD.
+- Cliff/dprime/bimodality statistics.
+
+MATLAB references:
+
 - `classifyMinis.m`
 - `classifyMinisNeg.m`
 - `stdMinis.m`
@@ -237,22 +272,21 @@ MATLAB functions:
 - `hist2d.m`
 - `dprime_simple.m`
 
-Status:
-- not ported
+### I. Comparison Workflows
 
-Parity checks:
-- histogram binning
-- SD columns
-- distribution summary values
+Status: Not ported.
 
-### I. Comparison workflows
+Missing:
 
-- target vs noise comparisons
-- compare sweeps
-- unequal sweep comparisons
-- amplitude/rise-time comparison outputs
+- Target vs noise comparison.
+- Sweep comparison.
+- Unequal sweep comparison.
+- Partial sweep comparison.
+- Amplitude/rise-time comparison outputs.
+- Deconvolution/noise-estimation workflow.
 
-MATLAB functions:
+MATLAB references:
+
 - `compareMinis.m`
 - `compareSweeps.m`
 - `compareSweepsAmps.m`
@@ -263,34 +297,40 @@ MATLAB functions:
 - `deconvMinis.m`
 - `estimateNoiseMinis.m`
 
-Status:
-- not ported
+### J. Simulation Workflows
 
-### J. Simulation workflows
+Status: Not ported.
 
-- simulate minis
-- position simulated events
-- resimulate traces
-- run simulation + detect + evaluate pipeline
+Missing:
 
-MATLAB functions:
+- Simulated minis.
+- Event positioning.
+- Resimulation.
+- Simulation plus detection plus evaluation.
+- Cable model helpers.
+
+MATLAB references:
+
 - `simulateMinis.m`
 - `resimulateMinis.m`
 - `simulateDetectEvaluate.m`
 - `finiteCableLumped.m`
-- `sampleMinis` / `positionMinis` in `simulateMinis.m`
 
-Status:
-- not ported
+### K. Optimization Workflows
 
-### K. Optimization workflows
+Status: Not ported.
 
-- optimization parameter bounds
-- genetic algorithm optimization
-- resume optimization
-- save/load optimization state
+Missing:
 
-MATLAB functions:
+- Optimization parameter bounds.
+- Genetic algorithm optimization.
+- Fitness calculation.
+- Resume optimization.
+- Cluster/parallel optimization controls.
+- Save/load optimization state.
+
+MATLAB references:
+
 - `optimiseMinis.m`
 - `fitnessMinis.m`
 - `fitnessEval.m`
@@ -305,34 +345,47 @@ MATLAB functions:
 - `customPlotGA.m`
 - `initOptimParam.m`
 
-Status:
-- not ported
+### L. Error-Bound Workflows
 
-### L. Error bound workflows
+Status: Not ported.
 
-- estimate amplitude / rise-time / 2D error bounds
-- save error-bound data
-- load optimization data back in
+Missing:
 
-MATLAB functions:
+- Amplitude error bounds.
+- Rise-time error bounds.
+- 2D error bounds.
+- Error-bound save/load outputs.
+
+MATLAB references:
+
 - `estErrBounds.m`
 - `estErrBounds2.m`
 - `errorAmps.m`
 - `multiErrorBounds.m`
 - `saveErrorBounds.m`
 
-Status:
-- not ported
+### M. Save and Export Workflows
 
-### M. Save/export workflows
+Status: Partial.
 
-- event log export
-- reduced event log export
-- target event log export
-- graph export
-- settings conversion and persistence
+Implemented:
 
-MATLAB functions:
+- Event CSV export.
+- Batch summary CSV export.
+- JSON settings save/load.
+- MATLAB-style tab-delimited event-log export for current event list.
+
+Known divergence or missing:
+
+- MATLAB `.mat` settings files are not supported.
+- Reduced target event log workflow is not ported.
+- Target/noise event log workflow is not ported.
+- Graph/figure export workflows are not ported.
+- Event-log index base differs unless explicitly converted.
+- Exported values may differ from MATLAB because detection/filtering/RT logic differs.
+
+MATLAB references:
+
 - `saveEventLog.m`
 - `saveTargetEventLog.m`
 - `saveTargetEventLogReduced.m`
@@ -340,104 +393,49 @@ MATLAB functions:
 - `figureMinis.m`
 - `findFile.m`
 
-Status:
-- not ported
+## Input Mapping Requirements
 
-Parity checks:
-- same exported columns
-- same field ordering
-- same file naming and graph generation behavior where needed
+### Detection Settings
 
-## 3. GUI-specific MATLAB files
+| MATLAB setting | Python field | Status |
+| --- | --- | --- |
+| `SWstart` | `max_time_to_peak_ms` | Implemented |
+| `BLduration` | `baseline_duration_ms` | Implemented |
+| `refractoryPeriod` | `peak_integration_period_ms` | Partial |
+| `Amplobound` | `amplitude_lower_bound` | Implemented |
+| `Ampupbound` | `amplitude_upper_bound` | Implemented |
+| `smoothWindow` | `smooth_window_ms` | Partial / Divergent smoothing algorithm |
+| `smoothWindowLite` | no equivalent | Not ported |
+| `RTinterval` | `rt_interval_label` | Partial |
+| `downGoing` | `down_going` | Partial / Divergent stored-value semantics |
+| `voltageClamp` | `voltage_clamp` | Partial / needs channel-selection parity |
 
-These are mostly GUI implementation details, not core science logic. They may map to different Python widgets rather than one-to-one ports.
+### Filtering Settings
 
-- `minis.fig`
-- `minisOptions.fig`
-- `changeParametersGUI.fig`
-- `errorMinis.fig`
-- `manualFitMinisGUI.fig`
-- `preprocessMinis.fig`
+| MATLAB setting | Python field | Status |
+| --- | --- | --- |
+| `state` | `enabled` | Partial |
+| `pulseEnd` | no equivalent | Not ported |
+| `filtfs` | `stopband_frequencies_hz` | Partial |
+| filter order from `buttord` | `filter_order` | Partial |
+| excluded pulse windows | no equivalent | Not ported |
 
-MATLAB GUI controllers:
-- `minisOptions.m`
-- `changeParametersGUI.m`
-- `manualFitMinisGUI.m`
-- `noiseFilterDlg.m`
-- `minisPan.m`
-- `minisZoom.m`
+### Other Settings
 
-Status:
-- replace with native Qt widgets
+| MATLAB setting group | Python status |
+| --- | --- |
+| waveform settings | Not ported, except simple analysis view |
+| classification settings | Not ported |
+| optimization settings | Not ported |
+| excluded-time settings | Not ported |
+| target/noise workflow settings | Not ported |
 
-## 4. Inputs that must map correctly
+## Output Mapping Requirements
 
-### Detection settings
+### Detection Event Matrix
 
-- `SWstart`
-- `BLduration`
-- `refractoryPeriod`
-- `Amplobound`
-- `Ampupbound`
-- `smoothWindow`
-- `smoothWindowLite`
-- `RTinterval`
-- `downGoing`
-- `voltageClamp`
+The MATLAB detector stores rows with columns for:
 
-### Filtering settings
-
-- `state`
-- `pulseEnd`
-- `filtfs`
-
-### Waveform settings
-
-- `estimate`
-- `riseTimeArrayExt`
-- `tau_m`
-
-### Classification settings
-
-- `amplitudeArray`
-- `amplitudeArrayExt`
-- `riseTimeArray`
-- `riseTimeArrayExt`
-
-### Optimization settings
-
-- `bounds`
-- `nGenerations`
-- `parallelCores`
-- `fullParallel`
-- `tauRange`
-- `cluster`
-- `clusterProfile`
-- `cliff`
-- `figureDisplay`
-- `SDlobound`
-- `SDupbound`
-- `estimateTauLo`
-- `estimateTauHi`
-- `optimisationData`
-- `resumeOptimisation`
-
-### Excluded-time settings
-
-- `startPulseTarget`
-- `endPulseTarget`
-- `startGlitchTarget`
-- `endGlitchTarget`
-- `startPulseNoise`
-- `endPulseNoise`
-- `startGlitchNoise`
-- `endGlitchNoise`
-
-## 5. Outputs that must map correctly
-
-### Detection event matrix
-
-The MATLAB detector stores event rows with columns for:
 - peak value
 - peak time
 - peak index
@@ -448,130 +446,77 @@ The MATLAB detector stores event rows with columns for:
 - baseline start index
 - baseline end index
 - element-wise rise-time length
-- rise time
-- 10-90% or 20-80% rise-time values and marks
-- rise-time indices
-- values at rise-time marks
-- decay
+- 0-100% rise time
+- 10-90% or 20-80% RT interval
+- RT time marks
+- RT indices
+- values at RT marks
+- decay time
+- optional SD/waveform/tau columns
 
-Python parity target:
-- explicit event dataclass / dataframe with named fields
-- no hidden column-number semantics in application code
+Python currently stores named event fields for the core 22-column event-log
+shape, but optional SD/waveform/tau columns are not implemented.
 
-### Additional outputs used across workflows
+Known output divergences:
 
-- filtered trace
-- waveform structure
-- rise-time distributions
-- histogram data
-- SD values
-- figure handles in MATLAB
-- optimization fitness and parameter outputs
-- simulation event matrices
-- spectra
+- Python indices are 0-based.
+- MATLAB event logs are 1-based by convention.
+- Python values may mix raw and working-trace values.
+- Python rise-time summaries use `rt_interval_ms`; numerical parity still needs validation.
+- Optional MATLAB columns are not produced.
 
-## 6. Control-flow parity for main tasks
+## Recommended Migration Order
 
-### Detection flow
+1. ABF loading and metadata parity.
+2. Detection setting defaults and schema parity.
+3. Excluded-time parsing, validation, and crop/exclude behavior.
+4. MATLAB-compatible filtering and spectrum workflow.
+5. MATLAB-compatible smoothing.
+6. MATLAB-compatible core detector baseline/refractory/rise-shape logic.
+7. MATLAB-compatible RT calculation.
+8. Manual editor parity and filtered-trace consistency.
+9. Event export parity, including 1-based MATLAB-compatible indices if required.
+10. Waveform/rise-time/tau analysis parity.
+11. Classification and SD statistics.
+12. Comparison workflows.
+13. Simulation workflows.
+14. Optimization workflows.
+15. Error-bound workflows.
 
-1. Load ABF or preloaded data.
-2. Build detection parameters.
-3. Build excluded-time representation.
-4. Optionally crop excluded regions.
-5. Optionally filter trace.
-6. Smooth trace.
-7. Find candidate peaks.
-8. Estimate baseline for each candidate.
-9. Check amplitude bounds.
-10. Compute rise-time metrics.
-11. Reject/keep candidate.
-12. Assemble event matrix.
-13. Display summary plots.
-14. Optionally enter manual edit mode.
-15. Optionally estimate waveform.
-16. Optionally save/export.
+## Validation Checklist
 
-### Headless flow
+For each migrated subsystem:
 
-1. Validate input structure.
-2. Dispatch by task name:
-   - preprocess
-   - detection
-   - detectionHeadless
-   - detectCompare
-   - errorBounds
-   - autoDistributionFit
-   - simulation
-   - simulationHeadless
-3. Return status + task-specific output structure.
+- Input schema mapped.
+- Units preserved.
+- Defaults preserved or deliberately documented as changed.
+- MATLAB optional arguments represented or intentionally dropped.
+- Edge cases covered.
+- Output compared against MATLAB on reference data.
+- GUI behavior mapped or intentionally replaced.
+- Export format matched where parity is required.
+- Regression tests added.
 
-### Optimization flow
+## Reference Data Needed
 
-1. Load target/noise data.
-2. Detect events / estimate noise.
-3. Build objective data.
-4. Configure GA bounds/options.
-5. Run optimization.
-6. Evaluate fitness/error terms.
-7. Save/reload optimization state.
+Recommended fixtures:
 
-## 7. Recommended migration order
+- bundled MATLAB sample `p131c_0011_sw6-10.abf`
+- upward-event recording
+- down-going-event recording
+- voltage-clamp/current-channel recording
+- multi-sweep ABF
+- noisy recording with pulse/glitch exclusions
+- target/noise comparison pair
+- optimization/reference dataset
 
-1. ABF loading and metadata parity
-2. Detection settings model parity
-3. Excluded-time parsing and validation
-4. Filtering parity
-5. Core detector parity
-6. Manual editor parity
-7. Event export parity
-8. Waveform/rise-time analysis parity
-9. Comparison workflows
-10. Simulation workflows
-11. Optimization workflows
-12. Error-bound workflows
+## Immediate Known Issues To Track
 
-## 8. Validation checklist for each migrated function
-
-For each MATLAB function or subsystem:
-
-- Input schema mapped?
-- Units preserved?
-- Default values preserved?
-- Optional arguments preserved?
-- Edge cases preserved?
-- Numerical output compared on reference ABF?
-- GUI behavior mapped or intentionally replaced?
-- Export format matched?
-- Regression test added?
-
-## 9. Reference ABF/data test set
-
-Recommended parity fixtures:
-
-- bundled sample:
-  - `p131c_0011_sw6-10.abf`
-- one upward-event example
-- one downward-event example
-- one voltage-clamp example
-- one noisy recording with exclusions
-- one optimization/reference dataset
-
-## 10. Current Python-port status summary
-
-Already started in `python_port`:
-- native package scaffold
-- ABF loading
-- app state and settings models
-- simple event detector
-- basic manual event editing
-- migration plan documents
-
-Still missing for scientific parity:
-- most of the MATLAB detector details
-- filtering logic
-- waveform/rise-time analysis
-- exports
-- simulations
-- optimization
-- error-bound workflows
-
+- Validate ABF sweep concatenation against MATLAB on reference multi-sweep files.
+- Validate voltage-clamp current-channel selection against MATLAB.
+- Validate manual edited events against MATLAB after filtered/smoothed display decisions are finalized.
+- Validate detector event counts and event fields against MATLAB event logs after second-pass refractory/baseline/rise-shape changes.
+- Validate Python RT-marker calculation against MATLAB `calcRT`.
+- Filtering still lacks MATLAB FFT/spectrum and excluded-region workflow.
+- `__pycache__` bytecode files are tracked in git and should be removed from version control.
+- README install/run paths are stale for this checkout.

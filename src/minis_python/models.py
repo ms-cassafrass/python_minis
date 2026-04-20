@@ -40,7 +40,7 @@ class DetectionSettings:
     max_time_to_peak_ms: float = 10.0
     baseline_duration_ms: float = 2.0
     peak_integration_period_ms: float = 2.5
-    amplitude_lower_bound: float = 0.1
+    amplitude_lower_bound: float = 0.02
     amplitude_upper_bound: float = 10.0
     smooth_window_ms: float = 1.5
     rt_interval_label: str = "10-90%"
@@ -66,6 +66,7 @@ class Recording:
     trace: np.ndarray
     current: np.ndarray
     sweep_count: int
+    sweep_sample_count: int | None = None
 
     @property
     def time_ms(self) -> np.ndarray:
