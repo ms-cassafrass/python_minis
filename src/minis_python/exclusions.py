@@ -19,6 +19,8 @@ def _parse_times_ms(raw: str) -> list[float]:
 
 
 def exclusion_intervals_ms(settings: ExclusionSettings) -> list[tuple[float, float]]:
+    if not settings.enabled:
+        return []
     intervals: list[tuple[float, float]] = []
     pairs = (
         (_parse_times_ms(settings.start_pulse_ms), _parse_times_ms(settings.end_pulse_ms)),

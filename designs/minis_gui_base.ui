@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MinisMainWindow</class>
+ <widget class="QMainWindow" name="MinisMainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1400</width>
+    <height>900</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>minis Python Port</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="mainLayout">
+    <item>
+     <layout class="QHBoxLayout" name="toolbarLayout">
+      <item><widget class="QPushButton" name="loadAbfButton"><property name="text"><string>Load ABF</string></property></widget></item>
+      <item><widget class="QPushButton" name="detectEventsButton"><property name="text"><string>Detect Events</string></property></widget></item>
+      <item><widget class="QPushButton" name="eventAnalysisButton"><property name="text"><string>Event Analysis</string></property></widget></item>
+      <item><widget class="QPushButton" name="batchDetectButton"><property name="text"><string>Batch Detect</string></property></widget></item>
+      <item><widget class="QPushButton" name="exportCsvButton"><property name="text"><string>Export CSV</string></property></widget></item>
+      <item><widget class="QPushButton" name="exportMatlabLogButton"><property name="text"><string>Export MATLAB Log</string></property></widget></item>
+      <item><widget class="QPushButton" name="saveSettingsButton"><property name="text"><string>Save Settings</string></property></widget></item>
+      <item><widget class="QPushButton" name="loadSettingsButton"><property name="text"><string>Load Settings</string></property></widget></item>
+      <item><widget class="QPushButton" name="clearEventsButton"><property name="text"><string>Clear Events</string></property></widget></item>
+      <item>
+       <spacer name="toolbarSpacer">
+        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+        <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
+       </spacer>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QToolButton" name="settingsToggleButton">
+      <property name="text"><string>Settings</string></property>
+      <property name="checkable"><bool>true</bool></property>
+      <property name="checked"><bool>true</bool></property>
+      <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
+      <property name="arrowType"><enum>Qt::DownArrow</enum></property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="settingsPanel">
+      <layout class="QGridLayout" name="settingsGridLayout">
+       <property name="horizontalSpacing"><number>12</number></property>
+       <property name="verticalSpacing"><number>4</number></property>
+       <item row="0" column="0">
+        <widget class="QGroupBox" name="eventDetectionGroup">
+         <property name="title"><string>Event Detection</string></property>
+         <layout class="QFormLayout" name="eventDetectionForm">
+          <property name="fieldGrowthPolicy"><enum>QFormLayout::FieldsStayAtSizeHint</enum></property>
+          <item row="0" column="0"><widget class="QLabel" name="amplitudeLowLabel"><property name="text"><string>Amplitude Low</string></property></widget></item>
+          <item row="0" column="1"><widget class="QDoubleSpinBox" name="amplitudeLowSpin"><property name="decimals"><number>4</number></property><property name="value"><double>0.020000000000000</double></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="amplitudeHighLabel"><property name="text"><string>Amplitude High</string></property></widget></item>
+          <item row="1" column="1"><widget class="QDoubleSpinBox" name="amplitudeHighSpin"><property name="decimals"><number>4</number></property><property name="value"><double>10.000000000000000</double></property></widget></item>
+          <item row="2" column="0"><widget class="QLabel" name="maxTimeToPeakLabel"><property name="text"><string>Max Time To Peak (ms)</string></property></widget></item>
+          <item row="2" column="1"><widget class="QDoubleSpinBox" name="maxTimeToPeakSpin"><property name="value"><double>10.000000000000000</double></property></widget></item>
+          <item row="3" column="0"><widget class="QLabel" name="baselineDurationLabel"><property name="text"><string>Baseline Duration (ms)</string></property></widget></item>
+          <item row="3" column="1"><widget class="QDoubleSpinBox" name="baselineDurationSpin"><property name="value"><double>2.000000000000000</double></property></widget></item>
+          <item row="4" column="0"><widget class="QLabel" name="integrationPeriodLabel"><property name="text"><string>Integration Period (ms)</string></property></widget></item>
+          <item row="4" column="1"><widget class="QDoubleSpinBox" name="integrationPeriodSpin"><property name="value"><double>2.500000000000000</double></property></widget></item>
+          <item row="5" column="0"><widget class="QLabel" name="smoothWindowLabel"><property name="text"><string>Smooth Window (ms)</string></property></widget></item>
+          <item row="5" column="1"><widget class="QDoubleSpinBox" name="smoothWindowSpin"><property name="value"><double>1.500000000000000</double></property></widget></item>
+          <item row="6" column="0"><widget class="QLabel" name="riseTimeIntervalLabel"><property name="text"><string>Rise Time Interval</string></property></widget></item>
+          <item row="6" column="1"><widget class="QComboBox" name="riseTimeIntervalCombo"><item><property name="text"><string>10-90%</string></property></item><item><property name="text"><string>20-80%</string></property></item></widget></item>
+          <item row="7" column="0"><widget class="QLabel" name="rtBinSizeLabel"><property name="text"><string>RT Bin Size (ms)</string></property></widget></item>
+          <item row="7" column="1"><widget class="QComboBox" name="rtBinSizeCombo"><item><property name="text"><string>0.5</string></property></item><item><property name="text"><string>0.25</string></property></item></widget></item>
+          <item row="8" column="1"><widget class="QCheckBox" name="downGoingCheck"><property name="text"><string>Down-going events</string></property></widget></item>
+          <item row="9" column="1"><widget class="QCheckBox" name="voltageClampCheck"><property name="text"><string>Voltage clamp mode</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item row="0" column="1">
+        <widget class="QGroupBox" name="filteringGroup">
+         <property name="title"><string>Filtering and MATLAB Backend</string></property>
+         <property name="checkable"><bool>true</bool></property>
+         <property name="checked"><bool>true</bool></property>
+         <layout class="QFormLayout" name="filteringForm">
+          <property name="fieldGrowthPolicy"><enum>QFormLayout::FieldsStayAtSizeHint</enum></property>
+          <item row="0" column="0"><widget class="QLabel" name="stopBandsLabel"><property name="text"><string>Stop Bands (Hz)</string></property></widget></item>
+          <item row="0" column="1"><widget class="QLineEdit" name="stopBandsEdit"><property name="text"><string>50, 150</string></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="stopBandWidthLabel"><property name="text"><string>Stop Band Width (Hz)</string></property></widget></item>
+          <item row="1" column="1"><widget class="QDoubleSpinBox" name="stopBandWidthSpin"><property name="value"><double>1.000000000000000</double></property></widget></item>
+          <item row="2" column="0"><widget class="QLabel" name="filterBackendLabel"><property name="text"><string>Filter Backend</string></property></widget></item>
+          <item row="2" column="1"><widget class="QComboBox" name="filterBackendCombo"><item><property name="text"><string>Native Python</string></property></item><item><property name="text"><string>MATLAB filterMinis on Python trace</string></property></item><item><property name="text"><string>MATLAB loadABF + filterMinis</string></property></item></widget></item>
+          <item row="3" column="0"><widget class="QLabel" name="matlabRepoLabel"><property name="text"><string>MATLAB minis Repo</string></property></widget></item>
+          <item row="3" column="1"><widget class="QLineEdit" name="matlabRepoEdit"><property name="text"><string>C:\Users\Cassandra\Documents\CODE\minis</string></property></widget></item>
+          <item row="4" column="0"><widget class="QLabel" name="matlabExecutableLabel"><property name="text"><string>MATLAB Executable</string></property></widget></item>
+          <item row="4" column="1"><widget class="QLineEdit" name="matlabExecutableEdit"><property name="text"><string>matlab</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item row="0" column="2">
+        <widget class="QGroupBox" name="excludedTimesGroup">
+         <property name="title"><string>Excluded Time Windows</string></property>
+         <property name="checkable"><bool>true</bool></property>
+         <property name="checked"><bool>false</bool></property>
+         <layout class="QFormLayout" name="excludedTimesForm">
+          <property name="fieldGrowthPolicy"><enum>QFormLayout::FieldsStayAtSizeHint</enum></property>
+          <item row="0" column="0"><widget class="QLabel" name="startPulseLabel"><property name="text"><string>Start Pulse (ms)</string></property></widget></item>
+          <item row="0" column="1"><widget class="QLineEdit" name="startPulseEdit"/></item>
+          <item row="1" column="0"><widget class="QLabel" name="endPulseLabel"><property name="text"><string>End Pulse (ms)</string></property></widget></item>
+          <item row="1" column="1"><widget class="QLineEdit" name="endPulseEdit"/></item>
+          <item row="2" column="0"><widget class="QLabel" name="startGlitchLabel"><property name="text"><string>Start Glitch (ms)</string></property></widget></item>
+          <item row="2" column="1"><widget class="QLineEdit" name="startGlitchEdit"/></item>
+          <item row="3" column="0"><widget class="QLabel" name="endGlitchLabel"><property name="text"><string>End Glitch (ms)</string></property></widget></item>
+          <item row="3" column="1"><widget class="QLineEdit" name="endGlitchEdit"/></item>
+         </layout>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSplitter" name="resultsSplitter">
+      <property name="orientation"><enum>Qt::Vertical</enum></property>
+      <widget class="QSplitter" name="plotsSplitter">
+       <property name="orientation"><enum>Qt::Vertical</enum></property>
+       <widget class="QFrame" name="tracePlotPlaceholder">
+        <property name="minimumSize"><size><width>0</width><height>280</height></size></property>
+        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+        <layout class="QVBoxLayout" name="tracePlaceholderLayout">
+         <item><widget class="QLabel" name="tracePlaceholderLabel"><property name="alignment"><set>Qt::AlignCenter</set></property><property name="text"><string>Trace plot placeholder (pyqtgraph in app.py)</string></property></widget></item>
+        </layout>
+       </widget>
+       <widget class="QGroupBox" name="analysisGroup">
+        <property name="title"><string>Analysis</string></property>
+        <layout class="QHBoxLayout" name="analysisLayout">
+         <item>
+          <widget class="QSplitter" name="analysisPlotsSplitter">
+           <property name="orientation"><enum>Qt::Horizontal</enum></property>
+           <widget class="QFrame" name="waveformPlotPlaceholder">
+            <property name="minimumSize"><size><width>0</width><height>150</height></size></property>
+            <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+            <layout class="QVBoxLayout" name="waveformPlaceholderLayout"><item><widget class="QLabel" name="waveformPlaceholderLabel"><property name="alignment"><set>Qt::AlignCenter</set></property><property name="text"><string>Average waveform plot</string></property></widget></item></layout>
+           </widget>
+           <widget class="QFrame" name="riseHistogramPlaceholder">
+            <property name="minimumSize"><size><width>0</width><height>150</height></size></property>
+            <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+            <layout class="QVBoxLayout" name="risePlaceholderLayout"><item><widget class="QLabel" name="risePlaceholderLabel"><property name="alignment"><set>Qt::AlignCenter</set></property><property name="text"><string>Rise-time histogram</string></property></widget></item></layout>
+           </widget>
+          </widget>
+         </item>
+         <item><widget class="QTableWidget" name="analysisStatsTable"><property name="maximumSize"><size><width>300</width><height>16777215</height></size></property><column><property name="text"><string>Metric</string></property></column><column><property name="text"><string>Value</string></property></column></widget></item>
+        </layout>
+       </widget>
+      </widget>
+      <widget class="QWidget" name="eventPanel">
+       <layout class="QVBoxLayout" name="eventPanelLayout">
+        <item><widget class="QLabel" name="statusLabel"><property name="text"><string>Load an ABF file to begin.</string></property></widget></item>
+        <item><widget class="QLabel" name="helpLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Left-click adds an event using the smoothed working trace. Left-click near a baseline marker arms baseline editing. Right-click deletes the nearest event. Select a table row to center the plot.</string></property></widget></item>
+        <item>
+         <widget class="QGroupBox" name="detectedEventsGroup">
+          <property name="title"><string>Detected Events</string></property>
+          <layout class="QVBoxLayout" name="detectedEventsLayout">
+           <item><widget class="QTableWidget" name="eventTable"><column><property name="text"><string>#</string></property></column><column><property name="text"><string>Peak ms</string></property></column><column><property name="text"><string>Amplitude</string></property></column><column><property name="text"><string>Baseline ms</string></property></column><column><property name="text"><string>RT interval ms</string></property></column></widget></item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

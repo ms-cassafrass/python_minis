@@ -51,6 +51,7 @@ class DetectionSettings:
 
 @dataclass(slots=True)
 class ExclusionSettings:
+    enabled: bool = False
     start_pulse_ms: str = ""
     end_pulse_ms: str = ""
     start_glitch_ms: str = ""
@@ -62,10 +63,13 @@ class ExclusionSettings:
 
 @dataclass(slots=True)
 class FilterSettings:
-    enabled: bool = False
+    enabled: bool = True
     stopband_frequencies_hz: str = "50, 150"
     bandwidth_hz: float = 1.0
     filter_order: int = 2
+    backend: str = "matlab_load_filter"
+    matlab_repo_path: str = r"C:\Users\Cassandra\Documents\CODE\minis"
+    matlab_executable: str = "matlab"
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)

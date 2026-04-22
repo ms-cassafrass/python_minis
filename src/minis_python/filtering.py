@@ -25,6 +25,8 @@ def _apply_filter_segment(segment: np.ndarray, b: np.ndarray, a: np.ndarray) -> 
 def _matlab_pulse_exclusion_indices(recording: Recording, settings: ExclusionSettings | None) -> np.ndarray | None:
     if settings is None:
         return None
+    if not settings.enabled:
+        return None
     starts: list[float] = []
     ends: list[float] = []
     for piece in settings.start_pulse_ms.split(","):

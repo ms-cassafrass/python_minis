@@ -24,7 +24,7 @@ Not yet ported:
 ## Install
 
 ```powershell
-cd C:\Users\Cassandra\Documents\CODE\minis\python_port
+cd C:\Users\Cassandra\Documents\CODE\minis-python-port
 py -3.10 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -34,9 +34,31 @@ python -m pip install -e .
 ## Run
 
 ```powershell
-cd C:\Users\Cassandra\Documents\CODE\minis\python_port
+cd C:\Users\Cassandra\Documents\CODE\minis-python-port
 .\.venv\Scripts\Activate.ps1
 minis-python
+```
+
+The GUI defaults to the strict parity backend: MATLAB `loadABF.m` plus
+MATLAB `filterMinis.m`, followed by Python detection. Keep the MATLAB minis
+repo field pointed at `C:\Users\Cassandra\Documents\CODE\minis` unless that
+reference repo moves.
+
+## MATLAB-filtered parity run
+
+When MATLAB is installed, the Python detector can be tested on traces loaded
+with MATLAB `loadABF.m` and filtered by the reference MATLAB `filterMinis.m`
+implementation:
+
+```powershell
+cd C:\Users\Cassandra\Documents\CODE\minis-python-port
+.\.venv\Scripts\python.exe scripts\detect_with_matlab_filter.py --abf C:\Users\Cassandra\Documents\CODE\minis\p131c_0011_sw6-10.abf --minis-repo C:\Users\Cassandra\Documents\CODE\minis
+```
+
+To compare directly against MATLAB `detectMinis.m`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\compare_matlab_filtered_detection.py --abf C:\Users\Cassandra\Documents\CODE\minis\p131c_0011_sw6-10.abf --minis-repo C:\Users\Cassandra\Documents\CODE\minis
 ```
 
 ## Why this exists
